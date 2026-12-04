@@ -1,0 +1,21 @@
+<h3 class="mt-5">Exclusão de Processo</h3>
+
+<div class="alert alert-warning mt-3">
+    Deseja realmente excluir o processo abaixo? Esta ação não pode ser desfeita.
+</div>
+
+<dl class="row">
+    <dt class="col-sm-3">Número</dt>
+    <dd class="col-sm-9"><%= processo.numero %></dd>
+    <dt class="col-sm-3">Data</dt>
+    <dd class="col-sm-9"><%= dateFormat(processo.data) %></dd>
+    <dt class="col-sm-3">Interessado</dt>
+    <dd class="col-sm-9"><%= processo.interessado %></dd>
+    <dt class="col-sm-3">Situação</dt>
+<dd class="col-sm-9"><%= processo.situacao %></dd>
+</dl>
+
+<form action="/processos/<%= processo.id %>/exclusao" method="post">
+    <button type="submit" class="btn btn-danger">Confirmar exclusão</button>
+    <a href="/processos" class="btn btn-secondary">Cancelar</a>
+</form>

@@ -1,0 +1,1050 @@
+<% const listaEstados=typeof estados !=='undefined' && Array.isArray(estados) ? estados : []; const
+    listaCategorias=typeof categorias !=='undefined' && Array.isArray(categorias) ? categorias : []; const
+    listaOrganizadores=typeof organizadores !=='undefined' && Array.isArray(organizadores) ? organizadores : []; const
+    listaUsuarios=typeof usuarios !=='undefined' && Array.isArray(usuarios) ? usuarios : []; const
+    listaCidades=typeof cidades !=='undefined' && Array.isArray(cidades) ? cidades : []; const
+    listaLocais=typeof locais !=='undefined' && Array.isArray(locais) ? locais : []; const
+    dadosFormulario=typeof dados !=='undefined' && dados ? dados : {}; const listaErros=typeof erros !=='undefined' &&
+    Array.isArray(erros) ? erros : []; const eventoAtual=typeof evento !=='undefined' ? evento : null;
+    const sessoesIniciais = eventoAtual?.sessoes ?? [];
+    const formatarDataHora = data => {
+        if (!data) return '';
+        const valor = new Date(data);
+        const ajustar = numero => String(numero).padStart(2, '0');
+        return `${valor.getFullYear()}-${ajustar(valor.getMonth() + 1)}-${ajustar(valor.getDate())}T${ajustar(valor.getHours())}:${ajustar(valor.getMinutes())}`;
+    }; %>
+
+
+    <div class="container py-4">
+
+        <!-- CABEÇALHO -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+
+            <div>
+                <h1 class="h3 mb-1">
+                    <i class="bi bi-calendar-plus me-2"></i>
+                    <%= eventoAtual ? 'Editar evento' : 'Cadastrar evento' %>
+                </h1>
+
+                <p class="text-muted mb-0">
+                    <%= eventoAtual ? 'Atualize as informações do evento.' : 'Preencha as informações do novo evento.' %>
+                </p>
+            </div>
+            <a href="/eventos" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>
+                Voltar
+            </a>
+
+        </div>
+
+        <!-- ERROS -->
+        <div id="erro-envio-evento" class="alert alert-danger d-none" role="alert"></div>
+        <% if (listaErros.length> 0) { %>
+
+            <div class="alert alert-danger">
+
+                <h5>
+                    Não foi possível cadastrar o evento.
+                </h5>
+
+                <ul class="mb-0">
+
+                    <% listaErros.forEach(erro=> { %>
+                        <li>
+                            <%= erro %>
+                        </li>
+                        <% }) %>
+
+                </ul>
+
+            </div>
+
+            <% } %>
+
+
+                <!-- FORMULÁRIO -->
+                <form id="formulario-evento" action="<%= eventoAtual ? `/eventos/${eventoAtual.id}/editar` : '/eventos' %>" method="POST" class="card shadow-sm border-0">
+                    <input type="hidden" id="sessoes-json" name="sessoes" value="[]">
+                    <div class="card-body p-4">
+                        <!-- ================================= -->
+                        <!-- INFORMAÇÕES GERAIS -->
+                        <!-- ================================= -->
+
+                        <h2 class="h5 mb-3">
+                            Informações do evento
+                        </h2>
+
+                        <div class="row g-3">
+
+
+                            <!-- TÍTULO -->
+                            <div class="col-12">
+
+                                <label for="titulo_evento" class="form-label">
+                                    Título
+                                </label>
+
+                                <input type="text" id="titulo_evento" name="titulo_evento" class="form-control"
+                                    maxlength="255" value="<%= eventoAtual?.titulo ?? dadosFormulario.titulo_evento ?? '' %>" required>
+
+                            </div>
+
+
+                            <!-- DESCRIÇÃO -->
+                            <div class="col-12">
+
+                                <label for="descricao_evento" class="form-label">
+                                    Descrição
+                                </label>
+
+                                <textarea id="descricao_evento" name="descricao_evento" class="form-control" rows="5"
+                                    required><%= eventoAtual?.descricao ?? dadosFormulario.descricao_evento ?? '' %></textarea>
+
+                            </div>
+
+
+                            <!-- CAPACIDADE -->
+                            <div class="col-md-6">
+
+                                <label for="capacidade_evento" class="form-label">
+                                    Capacidade
+                                </label>
+
+                                <input type="number" id="capacidade_evento" name="capacidade_evento"
+                                    class="form-control" min="1" value="<%= eventoAtual?.capacidade ?? dadosFormulario.capacidade_evento ?? '' %>"
+                                    required>
+
+                            </div>
+                            <!-- MODALIDADE -->
+                            <div class="col-md-6">
+                                <label for="modalidade_evento" class="form-label">Modalidade</label>
+                                <select id="modalidade_evento" name="modalidade_evento" class="form-select">
+                                    <option value="">Selecione</option>
+                                    <option value="PRESENCIAL"> Presencial </option>
+                                    <option value="ONLINE"> On-line</option>
+                                    <option value="HIBRIDO"> Híbrido</option>
+                                </select>
+                            </div>
+                        </div>
+                        <hr class="my-4">
+
+                        <section aria-labelledby="titulo-sessoes">
+                            <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
+                                <div>
+                                    <h2 class="h5 mb-1" id="titulo-sessoes">Sessões do evento</h2>
+                                    <p class="text-muted small mb-0">As datas e horários do evento são definidos pelas sessões. Adicione pelo menos uma.</p>
+                                    <p class="form-text mb-0">Confirme cada sessão no botão de disquete; elas serão gravadas no banco junto com o evento ao salvar o formulário.</p>
+                                </div>
+                                <button type="button" class="btn btn-outline-primary" id="adicionar-sessao">
+                                    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
+                                    Adicionar sessão
+                                </button>
+                            </div>
+                            <div id="lista-sessoes" class="d-grid gap-3">
+                                <% sessoesIniciais.forEach(sessao => { %>
+                                    <fieldset class="border rounded p-3 sessao-card" data-confirmada="true">
+                                        <legend class="float-none w-auto px-2 fs-6">Sessão</legend>
+                                        <input type="hidden" data-field="id_sessao" value="<%= sessao.id %>">
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label class="form-label">Título</label>
+                                                <input type="text" class="form-control" data-field="titulo_sessao"
+                                                    maxlength="255" value="<%= sessao.tituloSessao %>" required>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label">Início</label>
+                                                <input type="datetime-local" class="form-control" data-field="inicio_sessao"
+                                                    value="<%= formatarDataHora(sessao.inicioSessao) %>" required>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label">Término</label>
+                                                <input type="datetime-local" class="form-control" data-field="fim_sessao"
+                                                    value="<%= formatarDataHora(sessao.fimSessao) %>" required>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label">Descrição <span class="text-muted">(opcional)</span></label>
+                                                <textarea class="form-control" data-field="descricao_sessao" rows="2"><%= sessao.descricaoSessao ?? '' %></textarea>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label">Sala <span class="text-muted">(opcional)</span></label>
+                                                <input type="text" class="form-control" data-field="sala_sessao"
+                                                    maxlength="100" value="<%= sessao.salaSessao ?? '' %>">
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label">Palestrante <span class="text-muted">(opcional)</span></label>
+                                                <select class="form-select" data-field="fk_id_palestrante">
+                                                    <option value="">Selecione um palestrante</option>
+                                                    <% listaUsuarios.forEach(usuario => { %>
+                                                        <option value="<%= usuario.pk_id_usuario %>" <%= sessao.palestrante?.pk_id_usuario === usuario.pk_id_usuario ? 'selected' : '' %>><%= usuario.nome_usuario %></option>
+                                                    <% }) %>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-1 d-flex align-items-end gap-2">
+                                                <button type="button" class="btn btn-success confirmar-sessao"
+                                                    aria-label="Sessão já cadastrada" title="Sessão já cadastrada" aria-pressed="true">
+                                                    <i class="bi bi-check-lg" aria-hidden="true"></i>
+                                                </button>
+                                                <button type="button" class="btn btn-outline-danger remover-sessao"
+                                                    aria-label="Remover sessão" title="Remover sessão">
+                                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </fieldset>
+                                <% }) %>
+                            </div>
+                            <div id="erro-sessoes" class="alert alert-danger mt-3 d-none" role="alert"></div>
+                        </section>
+
+                        <hr class="my-4">
+
+
+                        <!-- ================================= -->
+                        <!-- LOCALIZAÇÃO -->
+                        <!-- ================================= -->
+
+                        <h2 class="h5 mb-1">
+                            Localização
+                        </h2>
+
+                        <p class="text-muted small">
+                            Selecione o estado, depois a cidade e o local.
+                        </p>
+
+
+                        <div class="row g-3">
+
+
+                            <!-- ESTADO -->
+                            <div class="col-md-4">
+
+                                <label for="estado" class="form-label">
+                                    Estado
+                                </label>
+
+                                <select id="estado" class="form-select" required>
+
+                                    <option value="">
+                                        Selecione um estado
+                                    </option>
+
+                                    <% listaEstados.forEach(estado=> { %>
+
+                                        <option value="<%= estado.pk_id_estado %>" <%= eventoAtual?.local.cidade.estado.pk_id_estado === estado.pk_id_estado ? 'selected' : '' %>><%= estado.sigla_estado %> - <%= estado.nome_estado %></option>
+
+                                        <% }) %>
+                                </select>
+                            </div>
+                            <!-- CIDADE -->
+                            <div class="col-md-4">
+                                <label for="cidade" class="form-label">Cidade </label>
+                                <select id="cidade" class="form-select" <%= eventoAtual ? '' : 'disabled' %> required>
+                                    <% if (eventoAtual) { %>
+                                        <option value="">Selecione uma cidade</option>
+                                        <% listaCidades.forEach(cidade => { %>
+                                            <option value="<%= cidade.pk_id_cidade %>" <%= eventoAtual.local.cidade.pk_id_cidade === cidade.pk_id_cidade ? 'selected' : '' %>><%= cidade.nome_cidade %></option>
+                                        <% }) %>
+                                    <% } else { %>
+                                        <option value="">Selecione primeiro o estado</option>
+                                    <% } %>
+                                </select>
+                            </div>
+
+
+                            <!-- LOCAL -->
+                            <div class="col-md-4">
+                                <label for="local" class="form-label">Local</label>
+                                <div class="input-group">
+                                    <select id="local" name="fk_id_local" class="form-select" <%= eventoAtual ? '' : 'disabled' %> required>
+                                        <% if (eventoAtual) { %>
+                                            <option value="">Selecione um local</option>
+                                            <% listaLocais.forEach(local => { %>
+                                                <option value="<%= local.pk_id_local %>" <%= eventoAtual.local.pk_id_local === local.pk_id_local ? 'selected' : '' %>><%= local.nome_local %><%= local.bairro_local ? ` - ${local.bairro_local}` : '' %></option>
+                                            <% }) %>
+                                        <% } else { %>
+                                            <option value="">Selecione primeiro a cidade</option>
+                                        <% } %>
+                                    </select>
+                                    <button type="button" id="abrir-modal-local" class="btn btn-outline-primary"
+                                        aria-label="Cadastrar novo local" title="Cadastrar novo local" <%= eventoAtual ? '' : 'disabled' %>>
+                                        <i class="bi bi-plus-lg"></i>
+                                    </button>
+                                    <button type="button" id="editar-local" class="btn btn-outline-secondary"
+                                        aria-label="Editar local selecionado" title="Editar local selecionado" <%= eventoAtual ? '' : 'disabled' %>>
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="erro-local-evento" class="alert alert-danger mt-3 d-none" role="alert"></div>
+                        <hr class="my-4">
+
+
+                        <!-- ================================= -->
+                        <!-- ORGANIZADOR -->
+                        <!-- ================================= -->
+
+                        <h2 class="h5 mb-3">Organizador</h2>
+                        <% if (listaOrganizadores.length > 0) { %>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label for="fk_id_organizador" class="form-label">Organizador responsável</label>
+                                    <select id="fk_id_organizador" name="fk_id_organizador" class="form-select" required>
+                                        <option value="">Selecione um organizador</option>
+                                        <% listaOrganizadores.forEach(usuario => { %>
+                                            <option value="<%= usuario.pk_id_usuario %>" <%= eventoAtual?.idOrganizador === usuario.pk_id_usuario ? 'selected' : '' %>><%= usuario.nome_usuario %></option>
+                                        <% }) %>
+                                    </select>
+                                </div>
+                            </div>
+                            <hr class="my-4">
+                        <% } else { %>
+                            <div class="alert alert-warning" role="alert">
+                                Não há usuários cadastrados para selecionar como organizador.
+                            </div>
+                        <% } %>
+                                <!-- ================================= -->
+                                <!-- CATEGORIAS -->
+                                <!-- ================================= -->
+                                <h2 class="h5 mb-1"> Categorias</h2>
+                                <p class="text-muted small"> Você pode selecionar mais de uma categoria. </p>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <select id="categorias" name="categorias" class="form-select" multiple size="6">
+                                            <% listaCategorias.forEach(categoria=> { %>
+                                                <option value="<%= categoria.pk_id_categoria %>" <%= eventoAtual?.categorias?.some(categoriaEvento => categoriaEvento.pk_id_categoria === categoria.pk_id_categoria) ? 'selected' : '' %>>
+                                                    <%= categoria.nome_categoria %></option>
+
+                                                <% }) %></select>
+
+                                        <div class="form-text">
+                                            Use CTRL para selecionar mais de uma categoria.
+                                        </div>
+
+                                    </div>
+
+                                </div>
+                                <hr class="my-4">
+                                <!-- ================================= -->
+                                <!-- ORIENTAÇÕES -->
+                                <!-- ================================= -->
+
+                                <h2 class="h5 mb-3">
+                                    Informações adicionais
+                                </h2>
+                                <div class="col-12">
+
+                                    <label for="orientacoes_evento" class="form-label">
+                                        Orientações ao participante
+                                    </label>
+
+                                    <textarea id="orientacoes_evento" name="orientacoes_evento" class="form-control"
+                                        rows="3"
+                                        placeholder="Ex.: Chegue com 15 minutos de antecedência."><%= dadosFormulario.orientacoes_evento ?? '' %></textarea>
+
+                                </div>
+
+
+                    </div>
+
+
+                    <!-- BOTÕES -->
+                    <div class="card-footer d-flex justify-content-center gap-2 p-4">
+                        <a href="/eventos" class="btn btn-outline-secondary"> Cancelar </a>
+                        <% if (eventoAtual) { %>
+                            <button type="submit" class="btn btn-primary"
+                                <%= listaOrganizadores.length === 0 ? 'disabled' : '' %>>Salvar evento e sessões</button>
+                        <% } else { %>
+                            <button type="submit" name="acao" value="rascunho" class="btn btn-outline-primary"
+                                <%= listaOrganizadores.length === 0 ? 'disabled' : '' %>>Salvar rascunho e sessões</button>
+                            <button type="submit" name="acao" value="publicar" class="btn btn-primary"
+                                <%= listaOrganizadores.length === 0 ? 'disabled' : '' %>>Salvar e publicar evento com sessões</button>
+                        <% } %>
+                    </div>
+
+                </form>
+
+                <div class="modal fade" id="modal-local" tabindex="-1" aria-labelledby="modal-local-titulo"
+                    aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <form id="formulario-local">
+                                <div class="modal-header">
+                                    <h2 class="modal-title fs-5" id="modal-local-titulo">Cadastrar novo local</h2>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                        aria-label="Fechar"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <p id="descricao-modal-local" class="text-muted small">O local será cadastrado na cidade selecionada.</p>
+                                    <div id="erro-cadastro-local" class="alert alert-danger d-none" role="alert"></div>
+                                    <div class="mb-3">
+                                        <label for="nome_local" class="form-label">Nome do local</label>
+                                        <input type="text" id="nome_local" name="nome_local" class="form-control"
+                                            maxlength="255" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="endereco_local" class="form-label">Endereço</label>
+                                        <input type="text" id="endereco_local" name="endereco_local"
+                                            class="form-control" maxlength="255" required>
+                                    </div>
+                                    <div>
+                                        <label for="numero_local" class="form-label">Número</label>
+                                        <input type="text" id="numero_local" name="numero_local" class="form-control"
+                                            maxlength="255">
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-outline-secondary"
+                                        data-bs-dismiss="modal">Cancelar</button>
+                                    <button type="submit" id="salvar-local" class="btn btn-primary">Cadastrar local</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+    </div>
+
+
+
+    <!-- ====================================================== -->
+    <!-- JAVASCRIPT DOS COMBOBOXES DEPENDENTES -->
+    <!-- ====================================================== -->
+
+    <script>
+
+        document.addEventListener('DOMContentLoaded', () => {
+
+            const formularioEvento =
+                document.getElementById('formulario-evento');
+
+            const listaSessoes =
+                document.getElementById('lista-sessoes');
+
+            const erroSessoes =
+                document.getElementById('erro-sessoes');
+
+            const erroEnvioEvento =
+                document.getElementById('erro-envio-evento');
+
+            const sessoesJson =
+                document.getElementById('sessoes-json');
+
+            const mostrarErroSessoes = (mensagem) => {
+                erroSessoes.textContent = mensagem;
+                erroSessoes.classList.remove('d-none');
+            };
+
+            const limparErroSessoes = () => {
+                erroSessoes.textContent = '';
+                erroSessoes.classList.add('d-none');
+            };
+
+            document.getElementById('adicionar-sessao').addEventListener('click', () => {
+                const template = document.createElement('template');
+                template.innerHTML = `
+                    <fieldset class="border rounded p-3 sessao-card" data-confirmada="false">
+                        <legend class="float-none w-auto px-2 fs-6">Sessão</legend>
+                        <input type="hidden" data-field="id_sessao" value="">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Título</label>
+                                <input type="text" class="form-control" data-field="titulo_sessao" maxlength="255" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Início</label>
+                                <input type="datetime-local" class="form-control" data-field="inicio_sessao" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Término</label>
+                                <input type="datetime-local" class="form-control" data-field="fim_sessao" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Descrição <span class="text-muted">(opcional)</span></label>
+                                <textarea class="form-control" data-field="descricao_sessao" rows="2"></textarea>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Sala <span class="text-muted">(opcional)</span></label>
+                                <input type="text" class="form-control" data-field="sala_sessao" maxlength="100">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Palestrante <span class="text-muted">(opcional)</span></label>
+                                <select class="form-select" data-field="fk_id_palestrante">
+                                    <option value="">Selecione um palestrante</option>
+                                    <% listaUsuarios.forEach(usuario => { %>
+                                        <option value="<%= usuario.pk_id_usuario %>"><%= usuario.nome_usuario %></option>
+                                    <% }) %>
+                                </select>
+                            </div>
+                            <div class="col-md-1 d-flex align-items-end gap-2">
+                                <button type="button" class="btn btn-outline-success confirmar-sessao"
+                                    aria-label="Confirmar sessão" title="Confirmar sessão" aria-pressed="false">
+                                    <i class="bi bi-floppy" aria-hidden="true"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-danger remover-sessao"
+                                    aria-label="Remover sessão" title="Remover sessão">
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </fieldset>`;
+                listaSessoes.appendChild(template.content);
+                limparErroSessoes();
+            });
+
+            listaSessoes.addEventListener('click', (evento) => {
+                const botaoConfirmar = evento.target.closest('.confirmar-sessao');
+                if (botaoConfirmar) {
+                    const card = botaoConfirmar.closest('.sessao-card');
+                    const camposObrigatorios = Array.from(
+                        card.querySelectorAll('[required]'),
+                    );
+                    const inicio = card.querySelector('[data-field="inicio_sessao"]');
+                    const fim = card.querySelector('[data-field="fim_sessao"]');
+                    fim.setCustomValidity('');
+
+                    if (inicio.value && fim.value && fim.value <= inicio.value) {
+                        fim.setCustomValidity('O término deve ser posterior ao início.');
+                    }
+
+                    const primeiroInvalido = camposObrigatorios.find(
+                        (campo) => !campo.checkValidity(),
+                    );
+                    if (primeiroInvalido) {
+                        primeiroInvalido.reportValidity();
+                        primeiroInvalido.focus();
+                        return;
+                    }
+
+                    card.dataset.confirmada = 'true';
+                    botaoConfirmar.classList.remove('btn-outline-success');
+                    botaoConfirmar.classList.add('btn-success');
+                    botaoConfirmar.setAttribute('aria-label', 'Sessão confirmada');
+                    botaoConfirmar.setAttribute('title', 'Sessão confirmada');
+                    botaoConfirmar.setAttribute('aria-pressed', 'true');
+                    botaoConfirmar.innerHTML =
+                        '<i class="bi bi-check-lg" aria-hidden="true"></i>';
+                    limparErroSessoes();
+                    return;
+                }
+
+                const botaoRemover = evento.target.closest('.remover-sessao');
+                if (botaoRemover) {
+                    botaoRemover.closest('.sessao-card').remove();
+                }
+            });
+
+            const marcarSessaoAlterada = (evento) => {
+                const campo = evento.target.closest('[data-field]');
+                const card = campo?.closest('.sessao-card');
+                if (!card) {
+                    return;
+                }
+
+                card.querySelector('[data-field="fim_sessao"]').setCustomValidity('');
+                if (card.dataset.confirmada !== 'true') {
+                    return;
+                }
+
+                card.dataset.confirmada = 'false';
+                const botaoConfirmar = card.querySelector('.confirmar-sessao');
+                botaoConfirmar.classList.remove('btn-success');
+                botaoConfirmar.classList.add('btn-outline-success');
+                botaoConfirmar.setAttribute('aria-label', 'Confirmar sessão');
+                botaoConfirmar.setAttribute('title', 'Alterações pendentes de confirmação');
+                botaoConfirmar.setAttribute('aria-pressed', 'false');
+                botaoConfirmar.innerHTML =
+                    '<i class="bi bi-floppy" aria-hidden="true"></i>';
+                limparErroSessoes();
+            };
+
+            listaSessoes.addEventListener('input', marcarSessaoAlterada);
+            listaSessoes.addEventListener('change', marcarSessaoAlterada);
+
+            const estadoSelect =
+                document.getElementById('estado');
+
+            const cidadeSelect =
+                document.getElementById('cidade');
+
+            const localSelect =
+                document.getElementById('local');
+
+            const erroLocalEvento =
+                document.getElementById('erro-local-evento');
+
+            formularioEvento.addEventListener('submit', async (evento) => {
+                if (listaSessoes.querySelectorAll('.sessao-card').length === 0) {
+                    evento.preventDefault();
+                    mostrarErroSessoes('Adicione pelo menos uma sessão ao evento.');
+                    document.getElementById('adicionar-sessao').focus();
+                    return;
+                }
+
+                const sessaoNaoConfirmada = Array.from(
+                    listaSessoes.querySelectorAll('.sessao-card'),
+                ).find((card) => card.dataset.confirmada !== 'true');
+
+                if (sessaoNaoConfirmada) {
+                    evento.preventDefault();
+                    mostrarErroSessoes(
+                        'Confirme cada sessão no botão de disquete antes de salvar o evento.',
+                    );
+                    sessaoNaoConfirmada.querySelector('.confirmar-sessao').focus();
+                    return;
+                }
+
+                if (!localSelect.value) {
+                    evento.preventDefault();
+                    erroLocalEvento.textContent = localSelect.disabled
+                        ? 'Selecione um estado e uma cidade com locais cadastrados antes de salvar o evento.'
+                        : 'Selecione um local para o evento antes de continuar.';
+                    erroLocalEvento.classList.remove('d-none');
+                    (localSelect.disabled ? estadoSelect : localSelect).focus();
+                    return;
+                }
+
+                erroLocalEvento.classList.add('d-none');
+                const sessoes = Array.from(
+                    listaSessoes.querySelectorAll('.sessao-card'),
+                    (card) => Object.fromEntries(
+                        Array.from(card.querySelectorAll('[data-field]'), (campo) => [
+                            campo.dataset.field,
+                            campo.value,
+                        ]),
+                    ),
+                ).map((sessao) => {
+                    if (!sessao.id_sessao) {
+                        delete sessao.id_sessao;
+                    }
+                    return sessao;
+                });
+                sessoesJson.value = JSON.stringify(sessoes);
+
+                evento.preventDefault();
+                erroEnvioEvento.textContent = '';
+                erroEnvioEvento.classList.add('d-none');
+                const botaoEnvio = evento.submitter;
+                if (botaoEnvio instanceof HTMLButtonElement) {
+                    botaoEnvio.disabled = true;
+                }
+
+                try {
+                    const dadosFormulario = new FormData(formularioEvento);
+                    if (botaoEnvio instanceof HTMLButtonElement && botaoEnvio.name) {
+                        dadosFormulario.append(botaoEnvio.name, botaoEnvio.value);
+                    }
+
+                    const corpo = new URLSearchParams();
+                    dadosFormulario.forEach((valor, chave) => {
+                        if (typeof valor === 'string') {
+                            corpo.append(chave, valor);
+                        }
+                    });
+
+                    const resposta = await fetch(formularioEvento.action, {
+                        method: formularioEvento.method,
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                        },
+                        body: corpo,
+                    });
+
+                    if (resposta.ok && resposta.redirected) {
+                        window.location.assign(resposta.url);
+                        return;
+                    }
+
+                    let detalhes = {};
+                    try {
+                        detalhes = await resposta.json();
+                    } catch {
+                        detalhes = {};
+                    }
+
+                    const fieldErrors = detalhes.fieldErrors ?? {};
+                    const mensagensSessoes = Object.entries(fieldErrors)
+                        .filter(([campo]) => campo === 'sessoes' || campo.startsWith('sessoes.'))
+                        .flatMap(([, mensagens]) => mensagens);
+
+                    if (mensagensSessoes.length > 0) {
+                        mostrarErroSessoes(mensagensSessoes.join(' '));
+                        erroSessoes.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        return;
+                    }
+
+                    const mensagens = Array.isArray(detalhes.message)
+                        ? detalhes.message
+                        : [detalhes.message];
+                    erroEnvioEvento.textContent = mensagens.filter(Boolean).join(' ')
+                        || 'Não foi possível salvar o evento. Confira os dados e tente novamente.';
+                    erroEnvioEvento.classList.remove('d-none');
+                    erroEnvioEvento.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } catch (erro) {
+                    console.error('Falha ao enviar o formulário do evento.', erro);
+                    erroEnvioEvento.textContent =
+                        'Não foi possível conectar ao servidor. Verifique a conexão e tente novamente.';
+                    erroEnvioEvento.classList.remove('d-none');
+                } finally {
+                    if (botaoEnvio instanceof HTMLButtonElement && botaoEnvio.isConnected) {
+                        botaoEnvio.disabled = false;
+                    }
+                }
+            });
+
+            const abrirModalLocalButton =
+                document.getElementById('abrir-modal-local');
+
+            const editarLocalButton =
+                document.getElementById('editar-local');
+
+            const modalLocalElement =
+                document.getElementById('modal-local');
+
+            const modalLocal =
+                new bootstrap.Modal(modalLocalElement);
+
+            const formularioLocal =
+                document.getElementById('formulario-local');
+
+            const erroCadastroLocal =
+                document.getElementById('erro-cadastro-local');
+
+            const salvarLocalButton =
+                document.getElementById('salvar-local');
+
+            const tituloModalLocal =
+                document.getElementById('modal-local-titulo');
+
+            const descricaoModalLocal =
+                document.getElementById('descricao-modal-local');
+
+            let idLocalEditando = null;
+
+
+            function criarOption(valor, texto) {
+
+                const option =
+                    document.createElement('option');
+
+                option.value = valor;
+
+                option.textContent = texto;
+
+                return option;
+
+            }
+
+
+            function resetarSelect(select, texto) {
+
+                select.innerHTML = '';
+
+                select.appendChild(
+                    criarOption('', texto)
+                );
+
+                select.disabled = true;
+
+            }
+
+
+
+            // ==========================================
+            // QUANDO O ESTADO MUDAR
+            // ==========================================
+
+            estadoSelect.addEventListener(
+                'change',
+                async () => {
+
+                    const idEstado =
+                        estadoSelect.value;
+
+                    abrirModalLocalButton.disabled = true;
+                    editarLocalButton.disabled = true;
+
+                    resetarSelect(
+                        cidadeSelect,
+                        'Carregando cidades...'
+                    );
+
+
+                    resetarSelect(
+                        localSelect,
+                        'Selecione primeiro a cidade'
+                    );
+
+
+                    if (!idEstado) {
+
+                        resetarSelect(
+                            cidadeSelect,
+                            'Selecione primeiro o estado'
+                        );
+
+                        return;
+
+                    }
+
+
+                    try {
+
+                        const resposta = await fetch(
+                            `/eventos/estados/${idEstado}/cidades`
+                        );
+
+
+                        if (!resposta.ok) {
+
+                            throw new Error(
+                                'Erro ao buscar cidades'
+                            );
+
+                        }
+
+
+                        const cidades =
+                            await resposta.json();
+
+
+                        cidadeSelect.innerHTML = '';
+
+
+                        cidadeSelect.appendChild(
+                            criarOption(
+                                '',
+                                'Selecione uma cidade'
+                            )
+                        );
+
+
+                        cidades.forEach(cidade => {
+
+                            cidadeSelect.appendChild(
+                                criarOption(
+                                    cidade.pk_id_cidade,
+                                    cidade.nome_cidade
+                                )
+                            );
+
+                        });
+
+
+                        if (cidades.length > 0) {
+
+                            cidadeSelect.disabled = false;
+
+                        } else {
+
+                            resetarSelect(
+                                cidadeSelect,
+                                'Nenhuma cidade cadastrada'
+                            );
+
+                        }
+
+
+                    } catch (erro) {
+
+                        console.error(erro);
+
+                        resetarSelect(
+                            cidadeSelect,
+                            'Erro ao carregar cidades'
+                        );
+
+                    }
+
+                }
+            );
+
+            // ==========================================
+            // QUANDO A CIDADE MUDAR
+            // ==========================================
+            cidadeSelect.addEventListener(
+                'change',
+                async () => {
+                    const idCidade =
+                        cidadeSelect.value;
+                    abrirModalLocalButton.disabled = !idCidade;
+                    editarLocalButton.disabled = true;
+                    resetarSelect(
+                        localSelect,
+                        'Carregando locais...'
+                    );
+                    if (!idCidade) {
+                        resetarSelect(
+                            localSelect,
+                            'Selecione primeiro a cidade'
+                        );
+                        return;
+                    }
+                    try {
+                        const resposta = await fetch(
+                            `/eventos/cidades/${idCidade}/locais`
+                        );
+                        if (!resposta.ok) {
+                            throw new Error(
+                                'Erro ao buscar locais'
+                            );
+                        }
+                        const locais =
+                            await resposta.json();
+                        localSelect.innerHTML = '';
+                        localSelect.appendChild(
+                            criarOption(
+                                '',
+                                'Selecione um local'
+                            )
+                        );
+                        locais.forEach(local => {
+
+                            let texto =
+                                local.nome_local;
+                            if (local.bairro_local) {
+
+                                texto +=
+                                    ` - ${local.bairro_local}`;
+
+                            }
+                            localSelect.appendChild(
+                                criarOption(
+                                    local.pk_id_local,
+                                    texto
+                                )
+                            );
+                        });
+                        if (locais.length > 0) {
+
+                            localSelect.disabled = false;
+
+                        } else {
+                            resetarSelect(
+                                localSelect,
+                                'Nenhum local cadastrado'
+                            );
+                        }
+
+                    } catch (erro) {
+                        console.error(erro);
+                        resetarSelect(
+                            localSelect,
+                            'Erro ao carregar locais'
+                        );
+                    }
+                }
+            );
+
+            localSelect.addEventListener('change', () => {
+                editarLocalButton.disabled = !localSelect.value;
+                erroLocalEvento.classList.add('d-none');
+            });
+
+            function prepararModalCadastro() {
+                idLocalEditando = null;
+                formularioLocal.reset();
+                tituloModalLocal.textContent = 'Cadastrar novo local';
+                descricaoModalLocal.textContent =
+                    'O local será cadastrado na cidade selecionada.';
+                salvarLocalButton.textContent = 'Cadastrar local';
+                erroCadastroLocal.textContent = '';
+                erroCadastroLocal.classList.add('d-none');
+                modalLocal.show();
+            }
+
+            abrirModalLocalButton.addEventListener('click', prepararModalCadastro);
+
+            editarLocalButton.addEventListener('click', async () => {
+                idLocalEditando = localSelect.value;
+                formularioLocal.reset();
+                tituloModalLocal.textContent = 'Editar local';
+                descricaoModalLocal.textContent =
+                    'Atualize os dados do local selecionado.';
+                salvarLocalButton.textContent = 'Salvar alterações';
+                erroCadastroLocal.textContent = '';
+                erroCadastroLocal.classList.add('d-none');
+                editarLocalButton.disabled = true;
+
+                try {
+                    const resposta = await fetch(`/eventos/locais/${idLocalEditando}`);
+                    const local = await resposta.json();
+                    if (!resposta.ok) {
+                        throw new Error(local.message || 'Não foi possível carregar o local.');
+                    }
+
+                    formularioLocal.elements.namedItem('nome_local').value = local.nome_local;
+                    formularioLocal.elements.namedItem('endereco_local').value =
+                        local.endereco_local;
+                    formularioLocal.elements.namedItem('numero_local').value =
+                        local.numero_local || '';
+                    modalLocal.show();
+                } catch (erro) {
+                    console.error(erro);
+                    idLocalEditando = null;
+                    alert(erro.message || 'Não foi possível carregar o local.');
+                } finally {
+                    editarLocalButton.disabled = !localSelect.value;
+                }
+            });
+
+            formularioLocal.addEventListener('submit', async (evento) => {
+                evento.preventDefault();
+                erroCadastroLocal.textContent = '';
+                erroCadastroLocal.classList.add('d-none');
+                salvarLocalButton.disabled = true;
+
+                try {
+                    const editando = idLocalEditando !== null;
+                    const url = editando
+                        ? `/eventos/locais/${idLocalEditando}`
+                        : `/eventos/cidades/${cidadeSelect.value}/locais`;
+                    const resposta = await fetch(url, {
+                        method: editando ? 'PUT' : 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(
+                            Object.fromEntries(new FormData(formularioLocal))
+                        ),
+                    });
+                    const local = await resposta.json();
+
+                    if (!resposta.ok) {
+                        const mensagem = Array.isArray(local.message)
+                            ? local.message.join(' ')
+                            : local.message;
+                        throw new Error(mensagem || 'Não foi possível cadastrar o local.');
+                    }
+
+                    let texto = local.nome_local;
+                    if (local.bairro_local) {
+                        texto += ` - ${local.bairro_local}`;
+                    }
+                    let opcaoLocal = Array.from(localSelect.options).find(
+                        (option) => option.value === String(local.pk_id_local)
+                    );
+                    if (opcaoLocal) {
+                        opcaoLocal.textContent = texto;
+                    } else {
+                        opcaoLocal = criarOption(local.pk_id_local, texto);
+                        localSelect.appendChild(opcaoLocal);
+                    }
+                    localSelect.disabled = false;
+                    localSelect.value = String(local.pk_id_local);
+                    editarLocalButton.disabled = false;
+                    formularioLocal.reset();
+                    idLocalEditando = null;
+                    modalLocal.hide();
+                } catch (erro) {
+                    console.error(erro);
+                    erroCadastroLocal.textContent =
+                        erro.message || 'Não foi possível cadastrar o local.';
+                    erroCadastroLocal.classList.remove('d-none');
+                } finally {
+                    salvarLocalButton.disabled = false;
+                }
+            });
+        });
+
+    </script>

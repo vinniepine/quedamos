@@ -1,0 +1,49 @@
+<div class="d-flex justify-content-between align-items-center gap-3 mt-4 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Processos</h1>
+        <p class="text-muted mb-0">Consulta e cadastro de processos.</p>
+    </div>
+    <a href="/processos/novo" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
+        Novo processo
+    </a>
+</div>
+
+<% if (!listaProcessos || listaProcessos.length === 0) { %>
+    <div class="alert alert-light border text-center py-5">
+        <i class="bi bi-folder2-open fs-1 text-muted"></i>
+        <h2 class="h5 mt-3">Nenhum processo cadastrado</h2>
+        <p class="text-muted mb-0">Cadastre o primeiro processo para começar.</p>
+        <a href="/processos/novo" class="btn btn-primary mt-3">Cadastrar processo</a>
+    </div>
+<% } else { %>
+<table class="table">
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>Número</th>
+            <th>Data</th>
+            <th>Interessado</th>
+            <th>Situação</th>
+        </tr>
+    </thead>
+    <tbody>
+        <% listaProcessos.forEach(function(processo, index) { %>
+        <tr>
+            <td><%= index + 1 %></td>
+            <td><%= processo.numero %> <br> <b><small>Id: <%= processo.id %></small></b></td>
+                <td><%= dateFormat(processo.criadoEm) %></td>
+            <td><%= processo.interessado %></td>
+            <td>
+                <span class="badge bg-primary"><%= processo.situacao %></span>
+            </td>
+            <td>
+                <a href="/processos/<%= processo.id %>/atualizacao" class="btn btn-sm btn-primary">Atualizar</a>
+                <a href="/processos/<%= processo.id %>/exclusao" class="btn btn-sm btn-danger">Excluir</a>
+            </td>
+        </tr>
+            <% }    ) %>
+    </tbody>
+
+</table>
+<% } %>

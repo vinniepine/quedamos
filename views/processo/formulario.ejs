@@ -1,0 +1,71 @@
+<% const erros = validationErrors(locals.errors); %>
+<% const processo = locals.processo || {}; %> 
+<h1 class="mt-5">
+    <% if (processo.id) { %>
+        Atualização de Processo
+    <% } else { %>
+        Novo Processo
+    <% } %>
+    <br>
+    <br>
+    <% if (processo.numero) { %><h2>Processo - <%= processo.numero %></h2><% } %>
+    <% processo?.id ? `<small><b>Id: ${processo.id}</b></small>` : '' %>
+</h1>
+
+<form action="<%= processo.id ? `/processos/${processo.id}/atualizacao` : '/processos/novo' %>" method="post">
+
+    <% if (erros.all.length) { %>
+        <div class="alert alert-danger">
+            <h5>Não foi possível salvar o processo.</h5>
+            <ul>
+                <% erros.all.forEach(mensagem => { %>
+                    <li><%= mensagem %></li>
+                <% }); %>
+            </ul>
+        </div>
+    <% } %> 
+
+    <div class="form-group">
+        <label for="numero" class="form-label">Número</label>
+        <input type="text" class="form-control" id="numero" name="numero" value="<%= processo?.numero || '' %>" maxlength="100" placeholder="Digite o número do processo" required>
+    </div>
+    <div class="form-group">
+        <label for="data" class="form-label">Data</label>
+        <input type="date" class="form-control" id="data" name="data" value="<%= processo?.data || processo?.criadoEm ? new Date(processo.data || processo.criadoEm).toISOString().split('T')[0] : '' %>" required>
+    </div>
+    <div class="form-group">
+        <label for="interessado" class="form-label">Interessado</label>
+        <input type="text" class="form-control" id="interessado" name="interessado" value="<%= processo?.interessado || '' %>" maxlength="200" minlength="5" placeholder="Digite o nome do interessado" required>
+        <% if (erros.has('interessado')) { %>
+            <div class="invalid-feedback d-block">
+                <ul>
+                    <% erros.get('interessado').forEach(function(mensagem) { %>
+                        <li><%= mensagem %></li>
+                    <% }); %>
+                </ul>
+            </div>
+        <% } %>
+    </div>
+    <div class="form-group">
+        <label for="assunto" class="form-label">Assunto</label>
+        <select class="form-select" id="assunto" name="assunto" required>
+            <option value="">Selecione o assunto</option>
+            <% const assuntos = ['administrativo', 'judicial', 'financeiro', 'contratual', 'outros']; %>
+            <% assuntos.forEach(assunto => { %>
+                <option value="<%= assunto %>" <%= processo?.assunto === assunto ? 'selected' : '' %>>
+                    <%= assunto.charAt(0).toUpperCase() + assunto.slice(1) %>
+                </option>
+            <% }) %>
+            </select>
+    </div>
+    <div class="form-group">
+        <label for="descricao" class="form-label">Descrição</label>
+        <textarea class="form-control" id="descricao" name="descricao" minlength="10" required
+            rows="5" placeholder="Descreva o processo"><%= processo?.descricao || '' %></textarea>
+    </div>
+
+    <div>
+        <button type="submit" class="btn btn-primary mr-2">Salvar</button>
+        <a href="/processos" class="btn btn-secondary">Cancelar</a>
+    </div>
+</form>

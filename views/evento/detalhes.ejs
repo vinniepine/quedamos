@@ -1,0 +1,279 @@
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1">Detalhes do evento</h1>
+            <p class="text-muted mb-0">Informações completas do evento cadastrado.</p>
+        </div>
+        <a href="/eventos" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>
+            Voltar para eventos
+        </a>
+    </div>
+
+    <article class="card shadow-sm border-0">
+        <div class="card-body p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+                <div>
+                    <p class="text-muted mb-1">Evento #<%= evento.id %></p>
+                    <h2 class="h3 mb-0"><%= evento.titulo %></h2>
+                </div>
+                <a href="/eventos/<%= evento.id %>/editar" class="btn btn-outline-primary">
+                    <i class="bi bi-pencil me-1"></i>
+                    Editar evento
+                </a>
+            </div>
+
+            <section class="mb-4">
+                <h3 class="h5">Descrição</h3>
+                <p class="mb-0"><%= evento.descricao || 'Nenhuma descrição informada.' %></p>
+            </section>
+
+            <section class="mb-4">
+                <h3 class="h5"><i class="bi bi-tag me-2"></i>Categorias</h3>
+                <% if (evento.categorias?.length) { %>
+                    <div class="d-flex flex-wrap gap-2">
+                        <% evento.categorias.forEach(categoria => { %>
+                            <span class="badge text-bg-primary"><%= categoria.nome_categoria %></span>
+                        <% }) %>
+                    </div>
+                <% } else { %>
+                    <p class="text-muted mb-0">Nenhuma categoria informada.</p>
+                <% } %>
+            </section>
+
+            <div class="row g-4">
+                <section class="col-md-6">
+                    <h3 class="h5"><i class="bi bi-calendar3 me-2"></i>Data e horário</h3>
+                    <p class="mb-1">
+                        <strong>Início:</strong>
+                        <%= new Date(dataInicioEvento).toLocaleString('pt-BR') %>
+                    </p>
+                    <p class="mb-0">
+                        <strong>Término:</strong>
+                        <%= new Date(dataFimEvento).toLocaleString('pt-BR') %>
+                    </p>
+                </section>
+
+                <section class="col-md-6">
+                    <h3 class="h5"><i class="bi bi-people me-2"></i>Organizador e capacidade</h3>
+                    <p class="mb-1">
+                        <strong>Organizador:</strong>
+                        <%= evento.organizador?.nome_usuario || 'Não informado' %>
+                    </p>
+                    <p class="mb-0">
+                        <strong>Capacidade:</strong>
+                        <%= evento.capacidade %> pessoas
+                    </p>
+                    <p class="mb-0">
+                        <strong>Inscritos:</strong>
+                        <span id="total-inscritos"><%= totalInscritos %></span>
+                        · <strong>Vagas restantes:</strong>
+                        <span id="vagas-restantes"><%= vagasRestantes %></span>
+                    </p>
+                </section>
+
+                <% if (evento.sessoes?.length) { %>
+                    <section class="col-12">
+                        <h3 class="h5"><i class="bi bi-list-check me-2"></i>Programação</h3>
+                        <div class="row g-3">
+                            <% evento.sessoes.forEach(sessao => { %>
+                                <div class="col-md-6">
+                                    <article class="border rounded p-3 h-100">
+                                        <h4 class="h6 mb-2"><%= sessao.tituloSessao %></h4>
+                                        <p class="small mb-1">
+                                            <strong>Início:</strong>
+                                            <%= new Date(sessao.inicioSessao).toLocaleString('pt-BR') %>
+                                            · <strong>Término:</strong>
+                                            <%= new Date(sessao.fimSessao).toLocaleString('pt-BR') %>
+                                        </p>
+                                        <% if (sessao.salaSessao) { %>
+                                            <p class="small mb-1"><strong>Sala:</strong> <%= sessao.salaSessao %></p>
+                                        <% } %>
+                                        <% if (sessao.palestrante) { %>
+                                            <p class="small mb-1"><strong>Palestrante:</strong> <%= sessao.palestrante.nome_usuario %></p>
+                                        <% } %>
+                                        <% if (sessao.descricaoSessao) { %>
+                                            <p class="small text-muted mb-0"><%= sessao.descricaoSessao %></p>
+                                        <% } %>
+                                    </article>
+                                </div>
+                            <% }) %>
+                        </div>
+                    </section>
+                <% } %>
+
+                <section class="col-12">
+                    <h3 class="h5"><i class="bi bi-geo-alt me-2"></i>Localização</h3>
+                    <p class="mb-1"><strong><%= evento.local.nome_local %></strong></p>
+                    <p class="mb-0">
+                        <%= evento.local.endereco_local %><%= evento.local.numero_local ? `, ${evento.local.numero_local}` : '' %>
+                        · <%= evento.local.cidade.nome_cidade %> - <%= evento.local.cidade.estado.sigla_estado %>
+                    </p>
+                </section>
+            </div>
+
+            <% if (new Date(dataFimEvento).getTime() >= Date.now() && vagasRestantes > 0) { %>
+                <button type="button" class="btn btn-primary mt-4" data-bs-toggle="modal"
+                    data-bs-target="#modal-inscricao">
+                    <i class="bi bi-person-plus me-1"></i>
+                    Inscrever-se
+                </button>
+            <% } else if (vagasRestantes === 0) { %>
+                <p class="alert alert-secondary mt-4 mb-0">As vagas para este evento estão esgotadas.</p>
+            <% } else { %>
+                <p class="alert alert-secondary mt-4 mb-0">As inscrições para este evento estão encerradas.</p>
+            <% } %>
+        </div>
+    </article>
+</div>
+
+<div class="modal fade" id="modal-inscricao" tabindex="-1" aria-labelledby="modal-inscricao-titulo"
+    aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="formulario-inscricao" data-evento-id="<%= evento.id %>">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="modal-inscricao-titulo">Inscrever-se no evento</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Informe os dados da pessoa que participará.</p>
+                    <div id="erro-inscricao" class="alert alert-danger d-none" role="alert"></div>
+                    <div id="sucesso-inscricao" class="alert alert-success d-none" role="status"></div>
+                    <% if (evento.sessoes?.length) { %>
+                        <fieldset class="mb-3">
+                            <legend class="form-label fs-6">Sessões</legend>
+                            <p class="form-text">Selecione uma ou mais sessões para participar.</p>
+                            <% evento.sessoes.forEach(sessao => { %>
+                                <div class="form-check border rounded p-3 ps-5 mb-2">
+                                    <input class="form-check-input" type="checkbox" name="ids_sessoes"
+                                        id="sessao-<%= sessao.id %>" value="<%= sessao.id %>">
+                                    <label class="form-check-label w-100" for="sessao-<%= sessao.id %>">
+                                        <strong><%= sessao.tituloSessao %></strong>
+                                        <span class="d-block small text-muted">
+                                            <%= new Date(sessao.inicioSessao).toLocaleString('pt-BR') %>
+                                            – <%= new Date(sessao.fimSessao).toLocaleString('pt-BR') %>
+                                            <% if (sessao.salaSessao) { %> · Sala <%= sessao.salaSessao %><% } %>
+                                        </span>
+                                        <% if (sessao.descricaoSessao) { %>
+                                            <span class="d-block small mt-1"><%= sessao.descricaoSessao %></span>
+                                        <% } %>
+                                    </label>
+                                </div>
+                            <% }) %>
+                        </fieldset>
+                    <% } else { %>
+                        <div class="alert alert-light border">
+                            Este evento não tem sessões programadas. A inscrição será para o evento completo.
+                        </div>
+                    <% } %>
+                    <div class="mb-3">
+                        <label for="nome-inscrito" class="form-label">Nome completo</label>
+                        <input type="text" id="nome-inscrito" name="nome_inscrito" class="form-control"
+                            maxlength="255" autocomplete="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="telefone-inscrito" class="form-label">Telefone</label>
+                        <input type="tel" id="telefone-inscrito" name="telefone_inscrito" class="form-control"
+                            autocomplete="tel" inputmode="tel" placeholder="(00) 00000-0000" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="email-inscrito" class="form-label">E-mail</label>
+                        <input type="email" id="email-inscrito" name="email_inscrito" class="form-control"
+                            maxlength="255" autocomplete="email" required>
+                    </div>
+                    <div>
+                        <label for="cpf-inscrito" class="form-label">CPF</label>
+                        <input type="text" id="cpf-inscrito" name="cpf_inscrito" class="form-control"
+                            inputmode="numeric" autocomplete="off" placeholder="000.000.000-00"
+                            maxlength="14" pattern="\d{3}\.\d{3}\.\d{3}-\d{2}"
+                            title="Informe um CPF válido no formato 000.000.000-00" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" id="confirmar-inscricao" class="btn btn-primary">Confirmar inscrição</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const formulario = document.getElementById('formulario-inscricao');
+        const erro = document.getElementById('erro-inscricao');
+        const sucesso = document.getElementById('sucesso-inscricao');
+        const botao = document.getElementById('confirmar-inscricao');
+        const cpfInput = document.getElementById('cpf-inscrito');
+        const modal = bootstrap.Modal.getOrCreateInstance(
+            document.getElementById('modal-inscricao')
+        );
+
+        cpfInput.addEventListener('input', () => {
+            const digitos = cpfInput.value.replace(/\D/g, '').slice(0, 11);
+            cpfInput.value = digitos
+                .replace(/(\d{3})(\d)/, '$1.$2')
+                .replace(/(\d{3})(\d)/, '$1.$2')
+                .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+        });
+
+        formulario.addEventListener('submit', async (evento) => {
+            evento.preventDefault();
+            erro.classList.add('d-none');
+            sucesso.classList.add('d-none');
+            botao.disabled = true;
+
+            try {
+                const resposta = await fetch(
+                    `/eventos/${formulario.dataset.eventoId}/inscricoes`,
+                    {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            ...Object.fromEntries(new FormData(formulario)),
+                            ids_sessoes: new FormData(formulario)
+                                .getAll('ids_sessoes')
+                                .map(Number),
+                        }),
+                    }
+                );
+                const resultado = await resposta.json();
+
+                if (!resposta.ok) {
+                    const mensagem = Array.isArray(resultado.message)
+                        ? resultado.message.join(' ')
+                        : resultado.message;
+                    throw new Error(mensagem || 'Não foi possível concluir a inscrição.');
+                }
+
+                document.getElementById('total-inscritos').textContent =
+                    String(resultado.totalInscritos);
+                document.getElementById('vagas-restantes').textContent =
+                    String(resultado.vagasRestantes);
+                sucesso.textContent = 'Inscrição realizada com sucesso.';
+                if (resultado.sessoesSelecionadas > 0) {
+                    sucesso.textContent += ` Sessões selecionadas: ${resultado.sessoesSelecionadas}.`;
+                }
+                sucesso.classList.remove('d-none');
+                formulario.reset();
+
+                if (resultado.vagasRestantes === 0) {
+                    window.setTimeout(() => window.location.reload(), 1200);
+                }
+            } catch (falha) {
+                console.error(falha);
+                erro.textContent =
+                    falha.message || 'Não foi possível concluir a inscrição.';
+                erro.classList.remove('d-none');
+            } finally {
+                botao.disabled = false;
+            }
+        });
+
+        document.getElementById('modal-inscricao').addEventListener('hidden.bs.modal', () => {
+            erro.classList.add('d-none');
+            sucesso.classList.add('d-none');
+        });
+    });
+</script>

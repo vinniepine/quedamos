@@ -1,0 +1,155 @@
+<style>
+    .report-summary {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .report-summary-card {
+        border: 1px solid var(--bs-border-color);
+        border-radius: .5rem;
+        padding: 1rem;
+    }
+
+    .report-summary-card strong {
+        display: block;
+        font-size: 1.5rem;
+    }
+
+    @media (max-width: 700px) {
+        .report-summary {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @page {
+        size: A4 landscape;
+        margin: 10mm;
+    }
+
+    @media print {
+        body,
+        [data-bs-theme="dark"] {
+            color: #000 !important;
+            background: #fff !important;
+        }
+
+        .hover-sidebar,
+        footer,
+        .no-print {
+            display: none !important;
+        }
+
+        main {
+            padding: 0 !important;
+        }
+
+        .report-page {
+            max-width: none !important;
+            padding: 0 !important;
+        }
+
+        .report-summary {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: .5rem;
+            margin-bottom: 1rem;
+        }
+
+        .report-summary-card {
+            padding: .5rem;
+            border-color: #bbb !important;
+        }
+
+        .report-summary-card strong {
+            font-size: 1.1rem;
+        }
+
+        .table-responsive {
+            overflow: visible !important;
+        }
+
+        .table {
+            font-size: 9pt;
+            --bs-table-color: #000;
+            --bs-table-bg: #fff;
+            --bs-table-border-color: #bbb;
+        }
+
+        thead {
+            display: table-header-group;
+        }
+
+        tr {
+            break-inside: avoid;
+        }
+    }
+</style>
+
+<section class="container-fluid py-4 report-page">
+    <div class="d-flex justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <h1 class="h3 mb-1">Relatório de eventos</h1>
+            <p class="text-muted mb-0">
+                Resumo de eventos e inscrições · Gerado em
+                <%= new Date(geradoEm).toLocaleString('pt-BR') %>
+            </p>
+        </div>
+        <button type="button" class="btn btn-outline-primary no-print" onclick="window.print()">
+            <i class="bi bi-printer me-1" aria-hidden="true"></i>
+            Imprimir / salvar em PDF
+        </button>
+    </div>
+
+    <div class="report-summary">
+        <div class="report-summary-card">
+            <span class="text-muted">Eventos</span>
+            <strong><%= totalEventos %></strong>
+        </div>
+        <div class="report-summary-card">
+            <span class="text-muted">Inscrições</span>
+            <strong><%= totalInscritos %></strong>
+        </div>
+        <div class="report-summary-card">
+            <span class="text-muted">Vagas disponíveis</span>
+            <strong><%= Math.max(capacidadeTotal - totalInscritos, 0) %></strong>
+        </div>
+        <div class="report-summary-card">
+            <span class="text-muted">Ocupação geral</span>
+            <strong><%= ocupacaoGeral %>%</strong>
+        </div>
+    </div>
+
+    <% if (eventos.length === 0) { %>
+        <div class="alert alert-light border">
+            Nenhum evento cadastrado para exibir no relatório.
+        </div>
+    <% } else { %>
+        <div class="table-responsive">
+            <table class="table table-sm table-striped table-bordered align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">Evento</th>
+                        <th scope="col">Data</th>
+                        <th scope="col" class="text-end">Inscritos</th>
+                        <th scope="col" class="text-end">Capacidade</th>
+                        <th scope="col" class="text-end">Vagas restantes</th>
+                        <th scope="col" class="text-end">Ocupação</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% eventos.forEach(evento => { %>
+                        <tr>
+                            <th scope="row"><%= evento.titulo %></th>
+                            <td><%= evento.dataInicio ? new Date(evento.dataInicio).toLocaleDateString('pt-BR') : 'Sem sessões' %></td>
+                            <td class="text-end"><%= evento.inscritos %></td>
+                            <td class="text-end"><%= evento.capacidade %></td>
+                            <td class="text-end"><%= evento.vagasRestantes %></td>
+                            <td class="text-end"><%= evento.ocupacao %>%</td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        </div>
+    <% } %>
+</section>
